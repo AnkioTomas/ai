@@ -28,4 +28,7 @@ class ChatGPTProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
     override val apiUri: String = "https://api.openai.com"
 
     override var model: String = "gpt-3.5-turbo"
+
+    /** moon openai 写法：reasoning_effort = minimal */
+    override val thinkOff: Map<String, Any?> = mapOf("reasoning_effort" to "minimal")
 } 

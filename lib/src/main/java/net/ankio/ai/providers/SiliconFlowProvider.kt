@@ -30,5 +30,8 @@ class SiliconFlowProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
 
     override var model: String = "Qwen/QwQ-32B"
 
+    /** moon siliconflow 写法：enable_thinking = false */
+    override val thinkOff: Map<String, Any?> = mapOf("enable_thinking" to false)
+
 
 }

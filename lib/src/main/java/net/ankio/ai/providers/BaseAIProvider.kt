@@ -50,6 +50,12 @@ abstract class BaseAIProvider(protected val source: AiConfigSource) {
     /** 是否支持视觉输入（image 参数非空时以视觉模式调用）。 */
     open val supportsVision: Boolean = true
 
+    /**
+     * 关闭思考模式时要合进请求体的参数（各家写法互不通用，参考 moon ai/client.lua 的 PROVIDERS 表）。
+     * 空 Map 表示该家不发送；端点不认（400/422）时由 BaseOpenAIProvider 回退重试并记住。
+     */
+    open val thinkOff: Map<String, Any?> = emptyMap()
+
     suspend fun getApiKey(): String {
         return source.apiKey()
     }
@@ -82,12 +88,24 @@ abstract class BaseAIProvider(protected val source: AiConfigSource) {
 
     protected val gson = com.google.gson.Gson()
 
+    /**
+     * 去掉混在正文里的思考过程（moon dropThinking 语义）：
+     * - 有结束标签：只保留第一个结束标签之后的正文；
+     * - 只有开头标签没有结束标签：思考写到一半被截断，没有正文，返回空串；
+     * - 没有标签：原样返回。
+     * 末尾压缩连续空行。
+     */
     fun String.removeThink(): String {
-        // (?si) = DOTALL + IGNORECASE => “s” 让 . 匹配换行，“i” 忽略大小写
-        val regex = Regex("(?si)<think\\b[^>]*?>.*?</think>")
-        return replace(regex, "")          // 去掉所有 <think>…</think>
-            .replace(Regex("\\n{3,}"), "\n\n") // 压缩连续空行
-            .trim()
+        val closing = "</think>"
+        val idx = indexOf(closing)
+        val answer = if (idx >= 0) {
+            substring(idx + closing.length).trimStart()
+        } else if (trimStart().startsWith("<think>")) {
+            ""
+        } else {
+            this
+        }
+        return answer.replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
     fun Request.Builder.addUserAgent() = apply {

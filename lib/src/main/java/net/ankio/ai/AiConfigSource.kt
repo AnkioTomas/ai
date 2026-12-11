@@ -40,6 +40,9 @@ interface AiConfigSource {
     /** 本地 LLM 模型文件路径（.litertlm）；空字符串表示未配置。 */
     suspend fun localModelPath(): String
 
+    /** 是否关闭思考模式：为 true 时按 provider 各自的写法发送关思考参数（参考 moon ai/client.lua）。 */
+    suspend fun thinkingOff(): Boolean
+
     /** Android 上下文，本地 LLM 引擎初始化需要。 */
     val context: Context
 }

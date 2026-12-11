@@ -28,4 +28,7 @@ class KimiProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
     override val apiUri: String = "https://api.moonshot.cn"
 
     override var model: String = "moonshot-v1-8k"
+
+    /** moonshot 与 deepseek 同族写法；不认时由 400 回退兜底 */
+    override val thinkOff: Map<String, Any?> = mapOf("thinking" to mapOf("type" to "disabled"))
 } 

@@ -83,12 +83,18 @@ class GeminiProvider(source: AiConfigSource) : BaseAIProvider(source) {
                     )
                 )
             }
-            val requestBody = mapOf(
+            val requestBody = mutableMapOf<String, Any?>(
                 "contents" to listOf(
                     mapOf("role" to "user", "parts" to listOf(mapOf("text" to system))),
                     mapOf("role" to "user", "parts" to secondParts)
                 )
             )
+            // 关闭思考模式：Gemini 原生 API 用 thinkingConfig.thinkingBudget = 0
+            if (source.thinkingOff()) {
+                requestBody["generationConfig"] = mapOf(
+                    "thinkingConfig" to mapOf("thinkingBudget" to 0)
+                )
+            }
             val request = Request.Builder()
                 .url(url)
                 .addUserAgent()

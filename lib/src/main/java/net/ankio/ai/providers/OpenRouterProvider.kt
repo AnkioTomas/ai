@@ -28,4 +28,7 @@ class OpenRouterProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
     override val apiUri: String = "https://openrouter.ai/api"
 
     override var model: String = "openai/gpt-3.5-turbo"
+
+    /** moon openrouter 写法：reasoning.enabled = false */
+    override val thinkOff: Map<String, Any?> = mapOf("reasoning" to mapOf("enabled" to false))
 }

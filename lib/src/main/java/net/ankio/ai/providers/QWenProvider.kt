@@ -40,5 +40,8 @@ class QWenProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
 
     override var model: String = "qwen-turbo"
 
+    /** moon dashscope 写法：enable_thinking = false */
+    override val thinkOff: Map<String, Any?> = mapOf("enable_thinking" to false)
+
 
 }

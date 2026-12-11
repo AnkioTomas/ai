@@ -28,4 +28,7 @@ class DeepSeekProvider(source: AiConfigSource) : BaseOpenAIProvider(source) {
     override val apiUri: String = "https://api.deepseek.com"
 
     override var model: String = "deepseek-chat"
+
+    /** moon deepseek 写法：thinking.type = disabled */
+    override val thinkOff: Map<String, Any?> = mapOf("thinking" to mapOf("type" to "disabled"))
 } 

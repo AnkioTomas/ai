@@ -27,12 +27,14 @@ class AiManagerTest {
     private class FakeSource(
         private val provider: String,
         private val key: String = "sk-x",
+        private val thinkingOff: Boolean = true,
     ) : AiConfigSource {
         override suspend fun providerName(): String = provider
         override suspend fun apiKey(): String = key
         override suspend fun apiUri(fallback: String): String = fallback
         override suspend fun apiModel(fallback: String): String = fallback
         override suspend fun localModelPath(): String = ""
+        override suspend fun thinkingOff(): Boolean = thinkingOff
         override val context: Context get() = throw UnsupportedOperationException("test stub")
     }
 

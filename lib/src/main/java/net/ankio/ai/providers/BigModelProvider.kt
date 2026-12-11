@@ -61,6 +61,9 @@ class BigModelProvider(source: AiConfigSource) : BaseAIProvider(source) {
         get() = "https://open.bigmodel.cn/api"
     override var model: String = "glm-4.5"
 
+    /** moon zhipu 写法：thinking.type = disabled */
+    override val thinkOff: Map<String, Any?> = mapOf("thinking" to mapOf("type" to "disabled"))
+
     /**
      * 发送聊天请求（支持流式SSE）
      *
