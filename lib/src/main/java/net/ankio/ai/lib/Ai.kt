@@ -27,11 +27,14 @@ const val AI_DEFAULT_PROVIDER_ID: String = "deepseek"
  * @param store 配置存储，由宿主实现。
  * @param logger 日志输出，由宿主实现。
  * @param userAgent 写入 HTTP `User-Agent` 的版本片段。
+ * @param context Android 上下文；本地模型（local 提供商）加载 `.litertlm` 引擎需要，
+ * 在线后端不使用。
  */
 class Ai(
     private val store: AiDataStore,
     private val logger: AiLogger,
     private val userAgent: String = "1",
+    private val context: android.content.Context? = null,
 ) {
     /** 内置的全部提供商定义（只读）。 */
     val providers: List<ProviderDef> = AiProviders.all
@@ -119,6 +122,7 @@ class Ai(
             logger,
             userAgent,
             proxy(),
+            context,
         )
         val backend = AiProviders.backend(settings.providerId)
         logD(
@@ -177,6 +181,7 @@ class Ai(
             logger,
             userAgent,
             proxy(),
+            context,
         )
         logD(settings.providerId, "listModels")
         return withContext(Dispatchers.IO) {
@@ -254,7 +259,7 @@ class Ai(
     /** 组装单次请求的上下文（含解析后的 apiUri、model）。 */
     private suspend fun ctx(providerId: String?): AiCtx {
         val id = providerId ?: activeProviderId()
-        return AiCtx(AiProviders.def(id), settings(id), logger, userAgent, proxy())
+        return AiCtx(AiProviders.def(id), settings(id), logger, userAgent, proxy(), context)
     }
 
     /** 解析目标提供商的后端实现。 */

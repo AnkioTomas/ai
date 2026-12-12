@@ -35,7 +35,7 @@ fun DemoMainScreen(
     var selectedTab by rememberSaveable { mutableStateOf(DemoTab.Settings) }
 
     val store = remember { AiSettingsStore(context) }
-    val ai = remember(store) { Ai(store, LogcatAiLogger) }
+    val ai = remember(store) { Ai(store, LogcatAiLogger, context = context.applicationContext) }
 
     Column(
         modifier = modifier

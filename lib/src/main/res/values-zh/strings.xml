@@ -35,4 +35,7 @@
     <string name="ai_config_invalid">请填写 API Key</string>
     <string name="ai_test_result_title">测试结果</string>
     <string name="ai_test_result_idle">填写配置后，可保存或测试连接</string>
+    <string name="ai_download">下载</string>
+    <string name="ai_local_download_failed">下载失败：%1$s</string>
+    <string name="ai_local_downloaded">已下载</string>
 </resources>

@@ -78,18 +78,8 @@ class LocalLlmProvider(source: AiConfigSource) : BaseAIProvider(source) {
     private companion object {
         const val DEFAULT_MODEL = "on-device"
 
-        /** 引擎缓存：key = 模型路径。同路径复用，避免重复加载权重。 */
-        private val engines = HashMap<String, LlmInference>()
-
-        @Synchronized
-        fun obtainEngine(context: Context, modelPath: String): LlmInference {
-            engines[modelPath]?.let { return it }
-            val options = LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(modelPath)
-                .setMaxTokens(2048)
-                .build()
-            return LlmInference.createFromOptions(context, options)
-                .also { engines[modelPath] = it }
-        }
+        /** 引擎缓存委托 [LocalLlmEngines]（与 lib 的 LocalBackend 共用）。 */
+        fun obtainEngine(context: Context, modelPath: String) =
+            LocalLlmEngines.obtain(context, modelPath)
     }
 }

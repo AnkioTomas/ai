@@ -44,6 +44,8 @@ internal data class AiCtx(
     val userAgent: String,
     /** 全局 HTTP/SOCKS 代理；空字符串表示直连。 */
     val proxy: String = "",
+    /** Android 上下文（本地模型引擎需要）；在线后端不使用。 */
+    val context: android.content.Context? = null,
 ) {
     /** 当前请求的 API Key。 */
     val apiKey get() = settings.apiKey
@@ -109,6 +111,9 @@ internal object AiProviders {
 
     /** 默认提供商 id（DeepSeek）。 */
     const val DEFAULT_ID: String = "deepseek"
+
+    /** 本地模型提供商 id。 */
+    const val LOCAL_ID: String = "local"
 
     private fun openAi(
         id: String,
@@ -286,6 +291,17 @@ internal object AiProviders {
         "",
     )
 
+    // ── 本地 LLM（MediaPipe/LiteRT 端侧推理）──────────────────────────
+    val LOCAL = ProviderDef(
+        id = LOCAL_ID,
+        displayName = "本地模型",
+        defaultApiUri = "",
+        defaultModel = "",
+        createKeyUri = "",
+        chatPath = "",
+        modelsPath = "",
+    )
+
     // ── 非 OpenAI 协议 ─────────────────────────────────────────────────
     val GEMINI = ProviderDef(
         id = "gemini",
@@ -304,12 +320,13 @@ internal object AiProviders {
         OLLAMA, LMSTUDIO, AZURE, CUSTOM,
     )
 
-    /** 所有内置提供商（OpenAI 兼容 + Gemini）。 */
-    val all: List<ProviderDef> = openAiDefs + GEMINI
+    /** 所有内置提供商（OpenAI 兼容 + Gemini + 本地模型）。 */
+    val all: List<ProviderDef> = openAiDefs + GEMINI + LOCAL
 
     private val backends: Map<String, ProviderBackend> = buildMap {
         openAiDefs.forEach { put(it.id, OpenAiBackend(it)) }
         put(GEMINI.id, GeminiBackend(GEMINI))
+        put(LOCAL.id, LocalBackend())
     }
 
     /**
