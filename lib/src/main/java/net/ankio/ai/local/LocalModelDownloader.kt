@@ -53,12 +53,14 @@ class LocalModelDownloader(
             targetDir.mkdirs()
             val partial = File(targetDir, "${entry.id}.litertlm.partial")
             try {
-                // 断点续传：失败保留 partial，从已下载长度继续（最多 [MAX_ATTEMPTS] 次）
+                // 断点续传：失败保留 partial，从已下载长度继续（最多 [MAX_ATTEMPTS] 次）；
+                // 重试时轮换候选地址（原站 → hf-mirror 镜像，国内/模拟器直连更稳）。
+                val urls = candidateUrls(entry)
                 var attempt = 0
                 while (true) {
                     attempt++
                     try {
-                        fetchOnce(entry, partial, onProgress)
+                        fetchOnce(entry, urls[(attempt - 1).coerceAtMost(urls.size - 1)], partial, onProgress)
                         break
                     } catch (e: Throwable) {
                         if (attempt >= MAX_ATTEMPTS) throw e
@@ -77,16 +79,23 @@ class LocalModelDownloader(
         }
     }
 
+    /** 候选地址：原站在前，hf-mirror 镜像在后（模拟器/国内直连更稳）。 */
+    private fun candidateUrls(entry: LocalModelEntry): List<String> {
+        val mirror = entry.url.replace("huggingface.co", "hf-mirror.com")
+        return if (mirror != entry.url) listOf(entry.url, mirror) else listOf(entry.url)
+    }
+
     /**
      * 单次拉取：partial 已有内容时带 Range 头续传（206 追加写，200 重头写）。
      */
     private fun fetchOnce(
         entry: LocalModelEntry,
+        url: String,
         partial: File,
         onProgress: ((received: Long, total: Long) -> Unit)?,
     ) {
         val existing = partial.length().coerceAtLeast(0)
-        val request = Request.Builder().url(entry.url).apply {
+        val request = Request.Builder().url(url).apply {
             if (existing > 0) addHeader("Range", "bytes=$existing-")
         }.build()
         client.newCall(request).execute().use { response ->
@@ -125,6 +134,10 @@ class LocalModelDownloader(
                 }
             }
             if (received == 0L && !append) error("downloaded 0 bytes")
+            // HuggingFace 受限模型返回 140B 左右的提示页而非模型本体
+            if (targetFile(entry).length() in 1 until 4096) {
+                error("模型受限：需在 HuggingFace 登录并同意协议后下载")
+            }
         }
     }
 
@@ -139,6 +152,8 @@ class LocalModelDownloader(
          * HuggingFace 双栈解析下先试 IPv4 可避免下载失败。
          */
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            // 模拟器 slirp+TUN 链路上 h2 协商易被掐断，固定 HTTP/1.1
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
             .dns(object : Dns {
                 override fun lookup(hostname: String): List<java.net.InetAddress> {
                     val addresses = Dns.SYSTEM.lookup(hostname)

@@ -57,6 +57,13 @@ object LocalModelCatalog {
             note = "量化版，体积更小",
         ),
         LocalModelEntry(
+            id = "smolvlm2-500m",
+            label = "SmolVLM2-500M",
+            url = "https://huggingface.co/litert-community/SmolVLM2-500M/resolve/main/SmolVLM2-500M.litertlm",
+            sizeBytes = 363_000_000,
+            note = "视觉语言小模型",
+        ),
+        LocalModelEntry(
             id = "gemma3-270m",
             label = "Gemma3-270M",
             url = "https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm",
@@ -66,14 +73,14 @@ object LocalModelCatalog {
         LocalModelEntry(
             id = "gemma3-1b",
             label = "Gemma3-1B",
-            url = "https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm",
+            url = "https://huggingface.co/lotapa/gemma3-1b-it-int4.litertlm/resolve/main/gemma3-1b-it-int4.litertlm",
             sizeBytes = 584_000_000,
             note = "均衡",
         ),
         LocalModelEntry(
             id = "gemma-3n-e2b",
             label = "Gemma-3n-E2B",
-            url = "https://huggingface.co/google/gemma-3n-E2B-it-litert-lm/resolve/main/gemma-3n-E2B-it-int4.litertlm",
+            url = "https://huggingface.co/bhrum108/gemma-3n-E2B-it-litertlm/resolve/main/gemma-3n-E2B-it-int4.litertlm",
             sizeBytes = 3_656_000_000,
             note = "多模态，体积大",
         ),

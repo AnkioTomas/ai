@@ -245,7 +245,7 @@ fun AiSettingsScreen(
                 downloadLabel = downloadLabel,
                 onDownload = { entry -> downloadModel(entry) },
                 onSelect = { entry ->
-                    val file = java.io.File(llmDir, "${'$'}{entry.id}.litertlm")
+                    val file = java.io.File(llmDir, "${entry.id}.litertlm")
                     settingsState = settingsState.copy(model = file.absolutePath)
                     scope.launch { persistSettings() }
                 },
@@ -445,7 +445,8 @@ private fun LocalModelRows(
 ) {
     val context = LocalContext.current
     LocalModelCatalog.MODELS.forEachIndexed { index, entry ->
-        val file = java.io.File(context.filesDir, "${'$'}{entry.id}.litertlm")
+        // 与下载器一致：文件在 filesDir/llm/<id>.litertlm
+        val file = java.io.File(context.filesDir, "llm/${entry.id}.litertlm")
         val downloaded = file.exists() && file.length() > 0
         val selected = downloaded && settingsState.model == file.absolutePath
         val position = when {
@@ -466,7 +467,7 @@ private fun LocalModelRows(
                 when {
                     downloadingId == entry.id -> ThemeText(
                         if (downloadProgress < 0) "…"
-                        else "${'$'}{(downloadProgress * 100).toInt()}%",
+                        else "${(downloadProgress * 100).toInt()}%",
                         AnkioTheme.textStyles.body2,
                         AnkioTheme.colorScheme.primary,
                     )

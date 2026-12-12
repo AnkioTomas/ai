@@ -39,5 +39,16 @@ manager.request(system, user)             // 按当前配置调用
 
 ## 本地模型
 
-把 `.litertlm` 模型放到 `filesDir/llm/model.litertlm`（或在 AI 设置页填写路径）即可离线使用。
-模型转换参考 Google AI Edge（Gemma 3n / Qwen 等 small 模型均有 litertlm 产物）。
+设置页选「本地模型」后可**在线下载** `.litertlm` 模型（HuggingFace 直链；
+失败自动换 hf-mirror 镜像、断点续传、3 次重试）。目录内置：
+Qwen3-0.6B / Qwen3-0.6B(int4) / SmolVLM2-500M / Gemma3-1B / Gemma-3n-E2B。
+
+实测注意（MediaPipe/LiteRT 引擎）：
+- **tokenizer**：litert-community 的 Qwen3/SmolVLM 转换没内嵌 SentencePiece tokenizer，
+  引擎初始化会报 "SentencePiece tokenizer is not found"；Gemma 系（Google 转换）带 tokenizer。
+- **gated 仓**：官方 Gemma 仓需 HF 登录；目录里 Gemma3-1B/Gemma-3n-E2B 已改指匿名社区仓
+  （lotapa / bhrum108），否则下载会拿到 140B 的 "Access restricted" 提示页（下载器会识别并报「模型受限」）。
+- **模拟器**：Apple Silicon 模拟器（QEMU）上 gemma3-1b 引擎初始化 SIGILL（CPU 指令集差异），
+  真机正常；模拟器内下载偶发 connection closed（slirp+TUN 链路），可用 `adb push` 兜底：
+  `adb push xxx.litertlm /data/data/net.ankio.ai.demo/files/llm/<id>.litertlm`。
+- 也可手动把模型放到 `filesDir/llm/<id>.litertlm`（或在 AI 设置页填写路径）。
