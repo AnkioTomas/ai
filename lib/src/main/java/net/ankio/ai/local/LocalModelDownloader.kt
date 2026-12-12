@@ -18,9 +18,12 @@ package net.ankio.ai.local
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.ankio.ai.aiRunCatching
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.net.Inet4Address
+import java.util.concurrent.TimeUnit
 
 /**
  * 本地模型在线下载器：把 [LocalModelEntry] 的 `.litertlm` 直链流式下载到
@@ -31,7 +34,7 @@ import java.io.File
  * - [onProgress] 回调 `(received, total)`，total 为 -1 表示长度未知；节流约 250ms 一次。
  */
 class LocalModelDownloader(
-    private val client: OkHttpClient,
+    private val client: OkHttpClient = defaultClient(),
     private val targetDir: File,
 ) {
 
@@ -87,5 +90,24 @@ class LocalModelDownloader(
                 throw e
             }
         }
+    }
+
+    companion object {
+        /**
+         * 默认客户端：DNS 优先 IPv4。
+         * 不少设备/模拟器对 IPv6 直连不通（Failed to connect … [2001:2::…]:443），
+         * HuggingFace 双栈解析下先试 IPv4 可避免下载失败。
+         */
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> {
+                    val addresses = Dns.SYSTEM.lookup(hostname)
+                    val v4 = addresses.filterIsInstance<Inet4Address>()
+                    return if (v4.isNotEmpty()) v4 else addresses
+                }
+            })
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.MINUTES)
+            .build()
     }
 }

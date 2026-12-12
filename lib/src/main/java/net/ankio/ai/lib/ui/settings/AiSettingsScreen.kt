@@ -189,10 +189,7 @@ fun AiSettingsScreen(
         downloadingId = entry.id
         downloadProgress = 0f
         scope.launch {
-            val downloader = net.ankio.ai.local.LocalModelDownloader(
-                okhttp3.OkHttpClient(),
-                llmDir,
-            )
+            val downloader = net.ankio.ai.local.LocalModelDownloader(targetDir = llmDir)
             downloader.download(entry) { received, total ->
                 downloadProgress = if (total > 0) received.toFloat() / total else 0f
             }.onSuccess {
