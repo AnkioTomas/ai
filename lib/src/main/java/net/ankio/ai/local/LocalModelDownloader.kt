@@ -53,46 +53,86 @@ class LocalModelDownloader(
             targetDir.mkdirs()
             val partial = File(targetDir, "${entry.id}.litertlm.partial")
             try {
-                client.newCall(Request.Builder().url(entry.url).build())
-                    .execute().use { response ->
-                        if (!response.isSuccessful) error("HTTP ${response.code}")
-                        val body = response.body ?: error("empty response body")
-                        val total = body.contentLength()
-                        var received = 0L
-                        var lastReport = 0L
-                        partial.outputStream().use { out ->
-                            body.byteStream().use { input ->
-                                val buffer = ByteArray(64 * 1024)
-                                while (true) {
-                                    val n = input.read(buffer)
-                                    if (n < 0) break
-                                    out.write(buffer, 0, n)
-                                    received += n
-                                    val now = System.currentTimeMillis()
-                                    if (onProgress != null &&
-                                        (now - lastReport > 250 || received == total)
-                                    ) {
-                                        lastReport = now
-                                        onProgress(received, total)
-                                    }
-                                }
-                            }
-                        }
-                        if (received == 0L) error("downloaded 0 bytes")
+                // 断点续传：失败保留 partial，从已下载长度继续（最多 [MAX_ATTEMPTS] 次）
+                var attempt = 0
+                while (true) {
+                    attempt++
+                    try {
+                        fetchOnce(entry, partial, onProgress)
+                        break
+                    } catch (e: Throwable) {
+                        if (attempt >= MAX_ATTEMPTS) throw e
+                        Thread.sleep(500L * attempt)
                     }
+                }
                 if (!partial.renameTo(targetFile(entry))) {
                     partial.copyTo(targetFile(entry), overwrite = true)
                     partial.delete()
                 }
                 targetFile(entry)
             } catch (e: Throwable) {
-                partial.delete()
+                if (!targetFile(entry).exists()) partial.delete()
                 throw e
             }
         }
     }
 
+    /**
+     * 单次拉取：partial 已有内容时带 Range 头续传（206 追加写，200 重头写）。
+     */
+    private fun fetchOnce(
+        entry: LocalModelEntry,
+        partial: File,
+        onProgress: ((received: Long, total: Long) -> Unit)?,
+    ) {
+        val existing = partial.length().coerceAtLeast(0)
+        val request = Request.Builder().url(entry.url).apply {
+            if (existing > 0) addHeader("Range", "bytes=$existing-")
+        }.build()
+        client.newCall(request).execute().use { response ->
+            val append = existing > 0 && response.code == 206
+            if (!response.isSuccessful && response.code != 206) error("HTTP ${response.code}")
+            val body = response.body ?: error("empty response body")
+            val total = if (append) {
+                // Content-Range: bytes <start>-<end>/<total>
+                response.header("Content-Range")
+                    ?.substringAfterLast('/')?.trim()?.toLongOrNull() ?: -1L
+            } else {
+                body.contentLength()
+            }
+            var received = if (append) existing else 0L
+            // 服务端不认 Range：删掉旧 partial 重头写
+            if (!append && existing > 0) partial.delete()
+            var lastReport = 0L
+            val out =
+                if (append) java.io.FileOutputStream(partial, true) else partial.outputStream()
+            out.use { os ->
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        os.write(buffer, 0, n)
+                        received += n
+                        val now = System.currentTimeMillis()
+                        if (onProgress != null &&
+                            (now - lastReport > 250 || (total > 0 && received == total))
+                        ) {
+                            lastReport = now
+                            onProgress(received, total)
+                        }
+                    }
+                }
+            }
+            if (received == 0L && !append) error("downloaded 0 bytes")
+        }
+    }
+
     companion object {
+
+        /** 下载失败重试次数（配合 partial 断点续传）。 */
+        private const val MAX_ATTEMPTS = 3
+
         /**
          * 默认客户端：DNS 优先 IPv4。
          * 不少设备/模拟器对 IPv6 直连不通（Failed to connect … [2001:2::…]:443），

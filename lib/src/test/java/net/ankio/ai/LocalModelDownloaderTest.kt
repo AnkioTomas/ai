@@ -68,6 +68,18 @@ class LocalModelDownloaderTest {
         assertTrue(again.exists())
     }
 
+    @Test fun retryAfterFailureSucceeds() = runBlocking {
+        // 首次 500 → 自动重试（partial 保留）→ 第二次成功
+        server.enqueue(MockResponse().setResponseCode(500))
+        server.enqueue(MockResponse().setBody("retry-ok"))
+        val e = net.ankio.ai.local.LocalModelEntry(
+            id = "t", label = "T", url = server.url("/model.litertlm").toString(), sizeBytes = 0
+        )
+        val file = downloader.download(e).getOrThrow()
+        assertEquals("retry-ok", file.readText())
+        assertEquals(2, server.requestCount)
+    }
+
     @Test fun failureRemovesPartial() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(500))
         val e = net.ankio.ai.local.LocalModelEntry(
