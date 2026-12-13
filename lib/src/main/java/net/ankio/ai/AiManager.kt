@@ -15,7 +15,6 @@
 
 package net.ankio.ai
 
-import net.ankio.ai.local.LocalLlmProvider
 import net.ankio.ai.providers.BaseAIProvider
 import net.ankio.ai.providers.BigModelProvider
 import net.ankio.ai.providers.ChatGPTProvider
@@ -27,19 +26,15 @@ import net.ankio.ai.providers.OpenRouterProvider
 import net.ankio.ai.providers.QWenProvider
 import net.ankio.ai.providers.SiliconFlowProvider
 
-/** 本地模型 provider 的展示名（AiManager 注册表与宿主 UI 共用）。 */
-const val LOCAL_PROVIDER_NAME = "本地模型"
-
-
 /**
- * AI 管理器：在线 LLM（OpenAI 兼容 / Gemini / 智谱等）与本地 LLM 的统一注册表。
+ * AI 管理器：在线 LLM（OpenAI 兼容 / Gemini / 智谱等）的统一注册表。
  *
- * 配置（provider/key/uri/model/本地模型路径）经 [AiConfigSource] 由宿主注入，
+ * 配置（provider/key/uri/model）经 [AiConfigSource] 由宿主注入，
  * 本模块不依赖任何具体存储实现。
  */
 class AiManager(private val source: AiConfigSource) {
 
-    /** 所有可用的 AI 提供者：展示名 → 构造工厂（含本地模型）。 */
+    /** 所有可用的 AI 提供者：展示名 → 构造工厂。 */
     private val providers: Map<String, (AiConfigSource) -> BaseAIProvider> = linkedMapOf(
         "ChatGPT" to { ChatGPTProvider(it) },
         "DeepSeek" to { DeepSeekProvider(it) },
@@ -50,7 +45,6 @@ class AiManager(private val source: AiConfigSource) {
         "通义千问" to { QWenProvider(it) },
         "硅基流动" to { SiliconFlowProvider(it) },
         "小米MiMo" to { MiMoProvider(it) },
-        LOCAL_PROVIDER_NAME to { LocalLlmProvider(it) },
     )
 
     /** 获取所有可用的AI提供者名称 */

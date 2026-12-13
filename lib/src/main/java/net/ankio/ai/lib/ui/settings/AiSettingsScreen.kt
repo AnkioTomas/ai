@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Link
@@ -29,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -39,8 +37,6 @@ import net.ankio.ai.lib.core.ProviderSettings
 import net.ankio.ai.lib.core.displayMessage
 import net.ankio.ai.lib.provider.AiProviders
 import net.ankio.ai.lib.provider.ProviderDef
-import net.ankio.ai.local.LocalModelCatalog
-import net.ankio.ai.local.LocalModelEntry
 import net.ankio.ai.lib.test.AiTest
 import net.ankio.ai.lib.test.AiTestResult
 import net.ankio.theme.AnkioTheme
@@ -51,7 +47,6 @@ import net.ankio.theme.compat.ThemeLinearProgressIndicator
 import net.ankio.theme.compat.ThemePrimaryButton
 import net.ankio.theme.compat.ThemeSecondaryButton
 import net.ankio.theme.compat.ThemeText
-import net.ankio.theme.settings.SettingCard
 import net.ankio.theme.settings.SettingCardPosition
 import net.ankio.theme.settings.SettingInputMode
 import net.ankio.theme.settings.ThemeSectionHeader
@@ -108,9 +103,6 @@ fun AiSettingsScreen(
     val refreshModelsSuccessTemplate = stringResource(R.string.ai_refresh_models_success)
     val refreshModelsEmptyMessage = stringResource(R.string.ai_refresh_models_empty)
     val proxyPlaceholder = stringResource(R.string.ai_proxy_placeholder)
-    val localDownloadFailedTemplate = stringResource(R.string.ai_local_download_failed)
-    val localDownloadedLabel = stringResource(R.string.ai_local_downloaded)
-    val downloadLabel = stringResource(R.string.ai_download)
 
     suspend fun loadProviderSettings(providerId: String) {
         val providerDef = providers.firstOrNull { it.id == providerId } ?: providers.first()
@@ -178,35 +170,6 @@ fun AiSettingsScreen(
         }
     }
 
-    val isLocal = def.id == AiProviders.LOCAL_ID
-    val appContext = LocalContext.current.applicationContext
-    val llmDir = remember { java.io.File(appContext.filesDir, "llm") }
-    var downloadingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var downloadProgress by rememberSaveable { mutableStateOf(0f) }
-
-    fun downloadModel(entry: net.ankio.ai.local.LocalModelEntry) {
-        if (downloadingId != null) return
-        downloadingId = entry.id
-        downloadProgress = 0f
-        scope.launch {
-            val downloader = net.ankio.ai.local.LocalModelDownloader(targetDir = llmDir)
-            downloader.download(entry) { received, total ->
-                downloadProgress = if (total > 0) received.toFloat() / total else 0f
-            }.onSuccess {
-                // 写回 settingsState 触发重组，行会重新检查文件存在性
-                settingsState = settingsState.copy(model = it.absolutePath)
-                persistSettings()
-                ThemeToast.show(savedMessage, ThemeToast.Style.Success)
-            }.onFailure { e ->
-                ThemeToast.show(
-                    localDownloadFailedTemplate.format(e.displayMessage()),
-                    ThemeToast.Style.Error,
-                )
-            }
-            downloadingId = null
-        }
-    }
-
     LaunchedEffect(ai, providers) {
         loadProviderSettings(ai.activeProviderId())
     }
@@ -235,117 +198,100 @@ fun AiSettingsScreen(
             startAction = { SettingIcon(Icons.Filled.SmartToy) },
             position = SettingCardPosition.First,
         )
-        if (isLocal) {
-            // 本地模型：目录行（下载 / 进度 / 已下载可选择）
-            LocalModelRows(
-                settingsState = settingsState,
-                downloadingId = downloadingId,
-                downloadProgress = downloadProgress,
-                downloadedLabel = localDownloadedLabel,
-                downloadLabel = downloadLabel,
-                onDownload = { entry -> downloadModel(entry) },
-                onSelect = { entry ->
-                    val file = java.io.File(llmDir, "${entry.id}.litertlm")
-                    settingsState = settingsState.copy(model = file.absolutePath)
-                    scope.launch { persistSettings() }
-                },
-            )
-        } else {
-                ThemeSettingTextField(
-                    value = settingsState.apiUri,
-                    onValueChange = { settingsState = settingsState.copy(apiUri = it) },
-                    title = stringResource(R.string.ai_api_uri),
-                    placeholder = def.defaultApiUri,
-                    startAction = { SettingIcon(Icons.Filled.Link) },
-                    position = SettingCardPosition.Middle,
-                )
-                ThemeSettingTextField(
-                    value = settingsState.apiKey,
-                    onValueChange = { settingsState = settingsState.copy(apiKey = it) },
-                    title = stringResource(R.string.ai_api_key),
-                    inputMode = SettingInputMode.Password,
-                    startAction = { SettingIcon(Icons.Filled.Key) },
-                    position = SettingCardPosition.Middle,
-                    endAction = if (def.createKeyUri.isNotBlank()) {
-                        {
-                            ThemeIconButton(
-                                onClick = { onOpenCreateKeyUri(def.createKeyUri) },
-                            ) {
-                                ThemeIcon(
-                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                    contentDescription = stringResource(R.string.ai_create_key),
-                                    tint = AnkioTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                )
-                ThemeSettingTextField(
-                    value = settingsState.model,
-                    onValueChange = { settingsState = settingsState.copy(model = it) },
-                    title = stringResource(R.string.ai_model),
-                    placeholder = def.defaultModel,
-                    startAction = { SettingIcon(Icons.Filled.SmartToy) },
-                    position = SettingCardPosition.Middle,
-                    enabled = !isRefreshingModels,
-                    fieldEndAction = {
-                        SettingFieldListPopup(
-                            options = modelPopupOptions,
-                            onSelect = { settingsState = settingsState.copy(model = it) },
-                            enabled = !isRefreshingModels,
+        ThemeSettingTextField(
+            value = settingsState.apiUri,
+            onValueChange = { settingsState = settingsState.copy(apiUri = it) },
+            title = stringResource(R.string.ai_api_uri),
+            placeholder = def.defaultApiUri,
+            startAction = { SettingIcon(Icons.Filled.Link) },
+            position = SettingCardPosition.Middle,
+        )
+        ThemeSettingTextField(
+            value = settingsState.apiKey,
+            onValueChange = { settingsState = settingsState.copy(apiKey = it) },
+            title = stringResource(R.string.ai_api_key),
+            inputMode = SettingInputMode.Password,
+            startAction = { SettingIcon(Icons.Filled.Key) },
+            position = SettingCardPosition.Middle,
+            endAction = if (def.createKeyUri.isNotBlank()) {
+                {
+                    ThemeIconButton(
+                        onClick = { onOpenCreateKeyUri(def.createKeyUri) },
+                    ) {
+                        ThemeIcon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.ai_create_key),
+                            tint = AnkioTheme.colorScheme.primary,
                         )
-                    },
-                    endAction = {
-                        ThemeIconButton(
-                            onClick = { refreshModels() },
-                            enabled = !isRefreshingModels,
-                        ) {
-                            ThemeIcon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = refreshModelsMessage,
-                                tint = AnkioTheme.colorScheme.primary,
-                            )
-                        }
-                    },
+                    }
+                }
+            } else {
+                null
+            },
+        )
+        ThemeSettingTextField(
+            value = settingsState.model,
+            onValueChange = { settingsState = settingsState.copy(model = it) },
+            title = stringResource(R.string.ai_model),
+            placeholder = def.defaultModel,
+            startAction = { SettingIcon(Icons.Filled.SmartToy) },
+            position = SettingCardPosition.Middle,
+            enabled = !isRefreshingModels,
+            fieldEndAction = {
+                SettingFieldListPopup(
+                    options = modelPopupOptions,
+                    onSelect = { settingsState = settingsState.copy(model = it) },
+                    enabled = !isRefreshingModels,
                 )
+            },
+            endAction = {
+                ThemeIconButton(
+                    onClick = { refreshModels() },
+                    enabled = !isRefreshingModels,
+                ) {
+                    ThemeIcon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = refreshModelsMessage,
+                        tint = AnkioTheme.colorScheme.primary,
+                    )
+                }
+            },
+        )
 
-                val temperatureValue = snapAiTemperature(settingsState.temperature.toFloat())
-                ThemeSettingSlider(
-                    title = stringResource(R.string.ai_temperature),
-                    summary = stringResource(
-                        R.string.ai_temperature_summary,
-                        ProviderSettings.DEFAULT_TEMPERATURE,
-                    ),
-                    value = temperatureValue,
-                    onValueChange = {
-                        settingsState = settingsState.copy(temperature = snapAiTemperature(it).toDouble())
-                    },
-                    valueRange = AI_TEMPERATURE_MIN..AI_TEMPERATURE_MAX,
-                    steps = AI_TEMPERATURE_STEPS,
-                    valueLabel = stringResource(R.string.ai_temperature_value, temperatureValue),
-                    startAction = { SettingIcon(Icons.Filled.Tune) },
-                    position = SettingCardPosition.Middle,
-                )
+        val temperatureValue = snapAiTemperature(settingsState.temperature.toFloat())
+        ThemeSettingSlider(
+            title = stringResource(R.string.ai_temperature),
+            summary = stringResource(
+                R.string.ai_temperature_summary,
+                ProviderSettings.DEFAULT_TEMPERATURE,
+            ),
+            value = temperatureValue,
+            onValueChange = {
+                settingsState = settingsState.copy(temperature = snapAiTemperature(it).toDouble())
+            },
+            valueRange = AI_TEMPERATURE_MIN..AI_TEMPERATURE_MAX,
+            steps = AI_TEMPERATURE_STEPS,
+            valueLabel = stringResource(R.string.ai_temperature_value, temperatureValue),
+            startAction = { SettingIcon(Icons.Filled.Tune) },
+            position = SettingCardPosition.Middle,
+        )
 
-                ThemeSettingSwitch(
-                    title = stringResource(R.string.ai_vision_enabled),
-                    checked = settingsState.visionEnabled,
-                    onCheckedChange = { settingsState = settingsState.copy(visionEnabled = it) },
-                    startAction = { SettingIcon(Icons.Filled.Visibility) },
-                    position = SettingCardPosition.Middle,
-                )
-                ThemeSettingTextField(
-                    value = settingsState.proxy,
-                    onValueChange = { settingsState = settingsState.copy(proxy = it) },
-                    title = stringResource(R.string.ai_proxy),
-                    summary = stringResource(R.string.ai_proxy_summary),
-                    placeholder = proxyPlaceholder,
-                    startAction = { SettingIcon(Icons.Filled.VpnLock) },
-                    position = SettingCardPosition.Last,
-                )
-        }
+        ThemeSettingSwitch(
+            title = stringResource(R.string.ai_vision_enabled),
+            checked = settingsState.visionEnabled,
+            onCheckedChange = { settingsState = settingsState.copy(visionEnabled = it) },
+            startAction = { SettingIcon(Icons.Filled.Visibility) },
+            position = SettingCardPosition.Middle,
+        )
+        ThemeSettingTextField(
+            value = settingsState.proxy,
+            onValueChange = { settingsState = settingsState.copy(proxy = it) },
+            title = stringResource(R.string.ai_proxy),
+            summary = stringResource(R.string.ai_proxy_summary),
+            placeholder = proxyPlaceholder,
+            startAction = { SettingIcon(Icons.Filled.VpnLock) },
+            position = SettingCardPosition.Last,
+        )
 
         ThemeCard(
             modifier = Modifier
@@ -366,7 +312,7 @@ fun AiSettingsScreen(
                     ThemeSecondaryButton(
                         onClick = {
                             val settings = settingsState.toEffectiveSettings(def)
-                            if (!isLocal && settings.apiKey.isBlank()) {
+                            if (settings.apiKey.isBlank()) {
                                 settingsState = settingsState.copy(
                                     testState = AiTestUiState.Failure(invalidMessage),
                                 )
@@ -383,7 +329,7 @@ fun AiSettingsScreen(
                         onClick = {
                             if (settingsState.isTesting) return@ThemePrimaryButton
                             val settings = settingsState.toEffectiveSettings(def)
-                            if (!isLocal && settings.apiKey.isBlank()) {
+                            if (settings.apiKey.isBlank()) {
                                 settingsState = settingsState.copy(
                                     testState = AiTestUiState.Failure(invalidMessage),
                                 )
@@ -426,74 +372,6 @@ fun AiSettingsScreen(
                 )
             }
         }
-    }
-}
-
-/**
- * 本地模型目录行：未下载显示下载按钮，下载中显示百分比，
- * 已下载显示「已下载」且可点击选择；选中行右侧为 ✓。
- */
-@Composable
-private fun LocalModelRows(
-    settingsState: AiSettingsState,
-    downloadingId: String?,
-    downloadProgress: Float,
-    downloadedLabel: String,
-    downloadLabel: String,
-    onDownload: (LocalModelEntry) -> Unit,
-    onSelect: (LocalModelEntry) -> Unit,
-) {
-    val context = LocalContext.current
-    LocalModelCatalog.MODELS.forEachIndexed { index, entry ->
-        // 与下载器一致：文件在 filesDir/llm/<id>.litertlm
-        val file = java.io.File(context.filesDir, "llm/${entry.id}.litertlm")
-        val downloaded = file.exists() && file.length() > 0
-        val selected = downloaded && settingsState.model == file.absolutePath
-        val position = when {
-            LocalModelCatalog.MODELS.size == 1 -> SettingCardPosition.Single
-            index == 0 -> SettingCardPosition.First
-            index == LocalModelCatalog.MODELS.lastIndex -> SettingCardPosition.Last
-            else -> SettingCardPosition.Middle
-        }
-        SettingCard(
-            icon = { SettingIcon(Icons.Filled.SmartToy) },
-            title = entry.label,
-            subtitle = listOf(entry.sizeText(), entry.note)
-                .filter { it.isNotBlank() }
-                .joinToString(" · "),
-            position = position,
-            onClick = if (downloaded && !selected) ({ onSelect(entry) }) else null,
-            trailing = {
-                when {
-                    downloadingId == entry.id -> ThemeText(
-                        if (downloadProgress < 0) "…"
-                        else "${(downloadProgress * 100).toInt()}%",
-                        AnkioTheme.textStyles.body2,
-                        AnkioTheme.colorScheme.primary,
-                    )
-
-                    selected -> ThemeText(
-                        "✓",
-                        AnkioTheme.textStyles.body2,
-                        AnkioTheme.colorScheme.primary,
-                    )
-
-                    downloaded -> ThemeText(
-                        downloadedLabel,
-                        AnkioTheme.textStyles.footnote1,
-                        AnkioTheme.design.colors.muted,
-                    )
-
-                    else -> ThemeIconButton(onClick = { onDownload(entry) }) {
-                        ThemeIcon(
-                            imageVector = Icons.Filled.Download,
-                            contentDescription = downloadLabel,
-                            tint = AnkioTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            },
-        )
     }
 }
 

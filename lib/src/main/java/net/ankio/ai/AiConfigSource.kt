@@ -15,8 +15,6 @@
 
 package net.ankio.ai
 
-import android.content.Context
-
 /**
  * AI 配置来源抽象：宿主（如 :server）把自己的设置存储映射到这里，
  * :ai 模块不感知具体存储实现（MMKV / DataStore / SharedPreferences）。
@@ -37,12 +35,6 @@ interface AiConfigSource {
     /** API 模型。[fallback] 为 provider 默认模型，语义同 [apiUri]。 */
     suspend fun apiModel(fallback: String): String
 
-    /** 本地 LLM 模型文件路径（.litertlm）；空字符串表示未配置。 */
-    suspend fun localModelPath(): String
-
     /** 是否关闭思考模式：为 true 时按 provider 各自的写法发送关思考参数（参考 moon ai/client.lua）。 */
     suspend fun thinkingOff(): Boolean
-
-    /** Android 上下文，本地 LLM 引擎初始化需要。 */
-    val context: Context
 }
