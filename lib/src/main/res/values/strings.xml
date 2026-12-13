@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_section">AI Service</string>
+    <string name="ai_section_connection">Connection</string>
+    <string name="ai_section_generation">Generation</string>
+    <string name="ai_section_network">Network</string>
     <string name="ai_provider">Provider</string>
     <string name="ai_api_key">API Key</string>
     <string name="ai_api_uri">API URL</string>

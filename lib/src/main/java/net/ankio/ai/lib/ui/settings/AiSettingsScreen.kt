@@ -182,7 +182,7 @@ fun AiSettingsScreen(
         // sukiSU 风格：分组内的行零间距连成一张卡片（行间 0.5dp 分隔线），
         // 卡片之间才留间距（见按钮卡片的 padding(top = 12.dp)）。
     ) {
-        ThemeSectionHeader(stringResource(R.string.ai_section))
+        ThemeSectionHeader(stringResource(R.string.ai_section_connection))
 
         ThemeSettingDropdown(
             items = providerNames,
@@ -235,7 +235,7 @@ fun AiSettingsScreen(
             title = stringResource(R.string.ai_model),
             placeholder = def.defaultModel,
             startAction = { SettingIcon(Icons.Filled.SmartToy) },
-            position = SettingCardPosition.Middle,
+            position = SettingCardPosition.Last,
             enabled = !isRefreshingModels,
             fieldEndAction = {
                 SettingFieldListPopup(
@@ -258,6 +258,9 @@ fun AiSettingsScreen(
             },
         )
 
+
+        ThemeSectionHeader(stringResource(R.string.ai_section_generation))
+
         val temperatureValue = snapAiTemperature(settingsState.temperature.toFloat())
         ThemeSettingSlider(
             title = stringResource(R.string.ai_temperature),
@@ -273,7 +276,7 @@ fun AiSettingsScreen(
             steps = AI_TEMPERATURE_STEPS,
             valueLabel = stringResource(R.string.ai_temperature_value, temperatureValue),
             startAction = { SettingIcon(Icons.Filled.Tune) },
-            position = SettingCardPosition.Middle,
+            position = SettingCardPosition.First,
         )
 
         ThemeSettingSwitch(
@@ -281,8 +284,11 @@ fun AiSettingsScreen(
             checked = settingsState.visionEnabled,
             onCheckedChange = { settingsState = settingsState.copy(visionEnabled = it) },
             startAction = { SettingIcon(Icons.Filled.Visibility) },
-            position = SettingCardPosition.Middle,
+            position = SettingCardPosition.Last,
         )
+
+        ThemeSectionHeader(stringResource(R.string.ai_section_network))
+
         ThemeSettingTextField(
             value = settingsState.proxy,
             onValueChange = { settingsState = settingsState.copy(proxy = it) },
@@ -290,7 +296,7 @@ fun AiSettingsScreen(
             summary = stringResource(R.string.ai_proxy_summary),
             placeholder = proxyPlaceholder,
             startAction = { SettingIcon(Icons.Filled.VpnLock) },
-            position = SettingCardPosition.Last,
+            position = SettingCardPosition.Single,
         )
 
         ThemeCard(

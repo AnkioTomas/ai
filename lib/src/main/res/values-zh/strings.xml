@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_section">AI 服务</string>
+    <string name="ai_section_connection">连接</string>
+    <string name="ai_section_generation">生成</string>
+    <string name="ai_section_network">网络</string>
     <string name="ai_provider">提供商</string>
     <string name="ai_api_key">API Key</string>
     <string name="ai_api_uri">API 地址</string>
