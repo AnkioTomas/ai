@@ -5,7 +5,7 @@ plugins {
     `maven-publish`
 }
 
-group = findProperty("GROUP")?.toString() ?: "com.github.AnkioTomas.ai"
+group = findProperty("GROUP")?.toString() ?: "com.github.android-kotlin-ui.ai"
 version = findProperty("VERSION_NAME")?.toString() ?: "unspecified"
 
 android {
