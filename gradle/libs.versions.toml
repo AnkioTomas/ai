@@ -1,6 +1,7 @@
 [versions]
-agp = "9.2.1"
-kotlin = "2.1.0"
+# 与 theme 子模块对齐：AGP 9.5.3 + 显式 KGP 2.5.0（theme AAR 以 Kotlin 2.5.0 编译）
+agp = "9.5.3"
+kotlin = "2.5.0"
 composeBom = "2026.05.01"
 coreKtx = "1.18.0"
 activityCompose = "1.13.0"
@@ -11,9 +12,10 @@ espressoCore = "3.7.0"
 appcompat = "1.7.1"
 material = "1.14.0"
 okhttp = "4.12.0"
+gson = "2.12.1"
 kotlinxCoroutinesAndroid = "1.8.0"
 kotlinxSerializationJson = "1.8.0"
-theme = "1.1.0"
+theme = "v1.2.5"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -23,6 +25,7 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
@@ -35,10 +38,11 @@ androidx-compose-material-icons-extended = { module = "androidx.compose.material
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 
-ankio-theme = { module = "com.github.AnkioTomas:theme", version.ref = "theme" }
+ankio-theme = { module = "com.github.android-kotlin-ui:theme", version.ref = "theme" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
